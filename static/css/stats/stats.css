@@ -44,6 +44,12 @@
   background: var(--color-primary);
 }
 
+.stats-activity-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
 .stats-empty-state,
 .stats-panel,
 .stats-summary-card {

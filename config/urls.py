@@ -10,6 +10,7 @@ urlpatterns = [
     path("", include("apps.login.urls")),
     path("register/", include("apps.register.urls")),
     path("home/", include("apps.home.urls")),
+    path("log/", include("apps.home.log_urls")),
     path("stats/", include(("apps.home.stats_urls", "stats"), namespace="stats")),
     path(
         "onboarding/",

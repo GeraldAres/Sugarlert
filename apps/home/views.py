@@ -1,9 +1,11 @@
 from datetime import datetime
 from decimal import Decimal
+from zoneinfo import ZoneInfo
 
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.db.models import Sum
+from django.db.models import Avg, Sum
 from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -13,12 +15,19 @@ from django.views.decorators.http import require_POST
 
 from .forms import FoodEntryForm
 from .models import FoodEntry, UserProfile
+from .queries import (
+    FOOD_LOG_PAGE_SIZE,
+    above_average_queryset,
+    food_log_page_queryset,
+)
 from .services import (
     get_chart_statistics,
     get_daily_sugar_limit,
     get_day_totals,
     get_month_calendar,
 )
+
+MANILA_TIMEZONE = ZoneInfo("Asia/Manila")
 
 
 @login_required(login_url="login:login")
@@ -74,6 +83,67 @@ def home_view(request):
             "open_food_modal": open_food_modal,
         },
     )
+
+
+@login_required(login_url="login:login")
+def food_log_view(request):
+    page_number = _validated_page_number(request.GET.get("page"))
+    page_queryset = food_log_page_queryset(request.user, page_number)
+    fetched_entries = list(page_queryset)
+    has_next = len(fetched_entries) > FOOD_LOG_PAGE_SIZE
+    entries = fetched_entries[:FOOD_LOG_PAGE_SIZE]
+
+    for entry in entries:
+        profile = getattr(entry.user, "profile", None)
+        daily_limit = profile.daily_sugar_limit_g if profile else None
+        entry.logged_by = (
+            (profile.display_name if profile else "")
+            or entry.user.get_username()
+        )
+        entry.daily_sugar_limit = daily_limit
+        entry.limit_percentage = (
+            entry.sugar_g * Decimal("100") / Decimal(daily_limit)
+            if daily_limit is not None and daily_limit > 0
+            else None
+        )
+        entry.local_eaten_at = timezone.localtime(entry.eaten_at, MANILA_TIMEZONE)
+
+    context = {
+        "entries": entries,
+        "page_number": page_number,
+        "previous_page": page_number - 1 if page_number > 1 else None,
+        "next_page": page_number + 1 if has_next else None,
+        "has_entries": bool(entries),
+    }
+    if settings.DEBUG:
+        context["generated_sql"] = str(page_queryset.query)
+
+    return render(request, "home/food_log.html", context)
+
+
+@login_required(login_url="login:login")
+def food_highlights_view(request):
+    entries_queryset = above_average_queryset(request.user)
+    entries = list(entries_queryset)
+    average_sugar = FoodEntry.objects.filter(user=request.user).aggregate(
+        average=Avg("sugar_g")
+    )["average"]
+
+    if average_sugar is not None:
+        for entry in entries:
+            entry.grams_over_average = entry.sugar_g - average_sugar
+            entry.local_eaten_at = timezone.localtime(entry.eaten_at, MANILA_TIMEZONE)
+
+    context = {
+        "entries": entries,
+        "average_sugar": average_sugar,
+        "has_entries": average_sugar is not None,
+    }
+    if settings.DEBUG:
+        context["generated_sql"] = str(entries_queryset.query)
+
+    return render(request, "home/food_highlights.html", context)
+
 
 @login_required(login_url="login:login")
 def stats_view(request):
@@ -191,3 +261,11 @@ def _validated_day(value):
     if selected_day is None or selected_day.isoformat() != value:
         raise Http404("Invalid date.")
     return selected_day
+
+
+def _validated_page_number(value):
+    try:
+        page_number = int(value or 1)
+    except (TypeError, ValueError):
+        return 1
+    return max(1, page_number)

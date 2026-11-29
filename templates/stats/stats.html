@@ -18,6 +18,11 @@
       <a href="{% url 'home:home' %}?add_food=1" class="btn btn-primary">Log food</a>
     </header>
 
+    <nav class="stats-activity-links" aria-label="Food analysis">
+      <a class="btn btn-secondary" href="{% url 'food_log' %}">Food Log</a>
+      <a class="btn btn-ghost" href="{% url 'food_highlights' %}">Above Average</a>
+    </nav>
+
     {% if not has_entries %}
       <section class="stats-empty-state" aria-labelledby="stats-empty-title">
         <span class="stats-empty-icon" aria-hidden="true">+</span>
