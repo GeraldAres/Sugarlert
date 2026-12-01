@@ -6,9 +6,9 @@ from decimal import Decimal
 from django.conf import settings
 from django.core.cache import cache
 from django.db.models import Sum
-from django.utils import timezone
 
 from apps.home.models import FoodEntry, UserProfile
+from apps.home.local_dates import filter_manila_day, manila_local_date
 
 from .gemini import GeminiRequestError, generate_content
 from .guardrails import (
@@ -94,9 +94,9 @@ def build_profile_context(user):
         "health_status",
         "daily_sugar_limit_g",
     ).first()
-    totals = FoodEntry.objects.filter(
-        user=user,
-        eaten_at__date=timezone.localdate(),
+    totals = filter_manila_day(
+        FoodEntry.objects.filter(user=user),
+        manila_local_date(),
     ).aggregate(
         sugar=Sum("sugar_g"),
         calories=Sum("calories"),

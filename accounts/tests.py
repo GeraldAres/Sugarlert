@@ -15,7 +15,8 @@ class SugarLertAuthFlowTests(TestCase):
             },
         )
         self.assertEqual(response.status_code, 302)
-        self.assertEqual(response.url, reverse("login:login"))
+        self.assertEqual(response.url, reverse("onboarding:start"))
+        self.assertIn("_auth_user_id", self.client.session)
         self.assertTrue(get_user_model().objects.filter(email="jane@example.com").exists())
 
         self.client.logout()

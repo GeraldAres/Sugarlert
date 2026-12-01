@@ -5,6 +5,7 @@
 
 {% block extra_css %}
   <link rel="stylesheet" href="{% static 'css/home/home.css' %}">
+  <link rel="stylesheet" href="{% static 'css/profile/profile.css' %}">
 {% endblock %}
 
 {% block content %}
@@ -28,7 +29,6 @@
       <ul class="detail-list">
         <li><span>Name</span><strong>{{ user.get_full_name|default:user.username }}</strong></li>
         <li><span>Email</span><strong>{{ user.email }}</strong></li>
-        <li><span>Notifications</span><strong>Enabled</strong></li>
       </ul>
     </section>
 
@@ -40,10 +40,20 @@
         </div>
       </div>
 
+      <form method="post" class="settings-form">
+        {% csrf_token %}
+        <div class="field">
+          <label for="{{ form.daily_sugar_limit_g.id_for_label }}">Daily sugar limit (g)</label>
+          {{ form.daily_sugar_limit_g }}
+          {% for error in form.daily_sugar_limit_g.errors %}
+            <p class="field-error" role="alert">{{ error }}</p>
+          {% endfor %}
+        </div>
+        <button type="submit" class="btn btn-primary">Save sugar limit</button>
+      </form>
       <ul class="detail-list">
-        <li><span>Daily goal</span><strong>25g sugar</strong></li>
-        <li><span>Reminder cadence</span><strong>Daily</strong></li>
-        <li><span>Visual mode</span><strong>Comfortable</strong></li>
+        <li><span>Reminders</span><strong>Coming soon</strong></li>
+        <li><span>Visual mode</span><strong>Coming soon</strong></li>
       </ul>
     </section>
 

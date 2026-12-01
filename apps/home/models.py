@@ -5,6 +5,8 @@ from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.utils import timezone
 
+from .local_dates import manila_local_date
+
 
 class UserProfile(models.Model):
     DEFAULT_DAILY_SUGAR_LIMIT_G = 25
@@ -112,7 +114,7 @@ class UserProfile(models.Model):
     def age(self):
         if not self.date_of_birth:
             return None
-        today = timezone.localdate()
+        today = manila_local_date()
         return today.year - self.date_of_birth.year - (
             (today.month, today.day) < (self.date_of_birth.month, self.date_of_birth.day)
         )

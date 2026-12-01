@@ -2,11 +2,60 @@
 
 **Audit date:** 2026-11-23
 **Scope:** Django application, migrations, current tracked working tree and Git history, and read-only Supabase metadata checks.
-**Overall status: NOT READY for production health-data use.**
+**Overall status: NOT READY for production health-data use; see the remediation update below.**
 
-No application, settings, migration, or database changes were made. This file is the only audit deliverable created. No `.env` contents or secret values are included.
+The findings below record the 2026-11-23 baseline. No `.env` contents or secret values are included.
 
-## Executive summary
+## Resolved / Remaining (2026-12-01)
+
+### Resolved in the current working tree
+
+- The default `test` command now selects in-memory SQLite unless
+  `DJANGO_SETTINGS_MODULE` is explicitly supplied; a test asserts SQLite.
+- Production defaults fail closed for missing/placeholder secrets and configure
+  secure cookies, HTTPS redirect, configurable HSTS, proxy trust opt-in,
+  `nosniff`, frame denial, and `STATIC_ROOT`.
+- Home, Statistics, day detail/deletion, Food Log, Highlights, and chat profile
+  totals share Asia/Manila date helpers; boundary tests cover 15:59/16:01 UTC.
+- Settings edits the persisted profile sugar limit; unsupported reminders and
+  visual preferences are labeled “Coming soon”.
+- Registration applies Django password validators and signs new accounts in to
+  onboarding; login attempts are throttled by username and IP.
+- Local-memory and database cache backends are configurable. The database
+  backend is shared by chat and login throttles.
+- `seed_demo_user` creates deterministic five-month presentation data only
+  after database confirmation and password validation; the legacy `seed_demo`
+  command is now a guarded alias with no committed demo password.
+- AILert now uses the same full-page chat interface and endpoints as the
+  floating widget, with the paginated AI archive retained below it.
+
+### Remaining
+
+- Live Supabase RLS/grants were not rechecked or changed. Review and, if
+  approved, run `docs/supabase_rls_all.sql` manually; rerun after migrations
+  add public tables.
+- Set deployment secrets, host/origin values, and trusted-proxy settings for
+  the actual host. A `DEBUG=False` deploy check still reports `security.W005`
+  and `security.W021`; HSTS subdomains and preload remain off until every
+  relevant subdomain is confirmed HTTPS-only.
+- Multi-worker deployments must configure `CACHE_BACKEND=database` and create
+  the cache table on the intended database. This audit did not create it on
+  Supabase.
+
+### Current remediation verification (2026-12-01)
+
+- `python manage.py test`: 93 tests passed using isolated in-memory SQLite.
+- `python manage.py check`: passed; `makemigrations --check --dry-run` reported
+  no changes.
+- `python -m compileall apps config` and `node --check` on all five JavaScript
+  files passed.
+- `collectstatic` copied 142 files to a temporary directory, which was removed.
+- `check --deploy` with an ephemeral, valid-length key reports only
+  `security.W005` and `security.W021`; HSTS subdomains and preload remain
+  intentionally disabled pending HTTPS confirmation.
+- No Supabase SQL, migrations, or cache-table creation was run.
+
+## Executive summary (2026-11-23 baseline)
 
 ### Top five risks
 
@@ -18,7 +67,7 @@ No application, settings, migration, or database changes were made. This file is
 
 Other improvements are recommended for sensitive-data lifecycle, database-level validation, query/index scaling, migration rollback, static deployment configuration, and the demo-only static credential.
 
-## Findings
+## Findings (2026-11-23 baseline)
 
 | ID | Area | Severity | Evidence | Impact | Recommended fix | Effort |
 |---|---|---|---|---|---|---|
@@ -152,9 +201,12 @@ These are production blockers, not changes made by the audit. `ALLOWED_HOSTS` is
 4. **Configure HTTPS, secure cookies, HSTS, and exact CSRF trusted origins** at Django/proxy/deployment level; rerun `check --deploy`.
 5. **Coordinate a Git history scrub** for the three `.env.example` commits after credential rotation if the repository was accessible to others. History rewriting was not performed.
 6. **Set privacy operations** for access/export, deletion, retention, and consent-version records with the project owner. Review obligations with qualified Philippine privacy counsel; this report is not a legal determination.
-7. **Approve a small follow-up implementation plan** before code changes: password validation/rate limits, database constraints/indexes, Manila timezone behavior, migration rollback strategy, and static deployment settings.
+7. **Review remaining engineering work:** safe database constraints/indexes,
+   migration rollback coverage, and static deployment behavior. The prior
+   password validation, login throttling, Manila timezone, and static-root
+   findings are addressed in the current working tree.
 
-## Proposed fix plan (not executed)
+## Proposed fix plan (2026-11-23 baseline; superseded in part by remediation)
 
 1. `fix(security): restrict Supabase Data API access to Django tables` — choose schema exposure and least-privilege RLS/grant design; verify through catalog queries and API tests.
 2. `fix(security): secure production Django settings` — production-safe defaults, secret loading, HTTPS/cookie/CSRF/HSTS settings, registration password validation, and login throttling.
@@ -164,4 +216,6 @@ These are production blockers, not changes made by the audit. `ALLOWED_HOSTS` is
 6. `test(security): cover RLS and remaining validation boundaries` — add explicit health-field edge cases and owner-verified API access regression checks.
 7. `chore(deploy): configure static output and remove debug noise` — add `STATIC_ROOT`, ignore generated static output, and remove unnecessary console logging.
 
-No items in this proposed plan were implemented.
+The authentication, production-settings, and Manila-timezone work from item 2
+and item 5 was implemented locally. The remaining items still require the
+owner-side decisions and verification described above.

@@ -1,6 +1,6 @@
 from django import forms
-from django.utils import timezone
 
+from apps.home.local_dates import manila_local_date
 from apps.home.models import UserProfile
 
 
@@ -37,7 +37,7 @@ class AboutYouForm(StyledProfileModelForm):
         super().__init__(*args, **kwargs)
         for name in self.fields:
             self.fields[name].required = True
-        self.fields["date_of_birth"].widget.attrs["max"] = timezone.localdate().isoformat()
+        self.fields["date_of_birth"].widget.attrs["max"] = manila_local_date().isoformat()
 
     def clean_display_name(self):
         value = self.cleaned_data["display_name"].strip()
@@ -47,7 +47,7 @@ class AboutYouForm(StyledProfileModelForm):
 
     def clean_date_of_birth(self):
         value = self.cleaned_data["date_of_birth"]
-        if value > timezone.localdate():
+        if value > manila_local_date():
             raise forms.ValidationError("Date of birth cannot be in the future.")
         return value
 
@@ -105,8 +105,9 @@ class HealthBackgroundForm(StyledProfileModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["health_status"].required = True
-        self.fields["year_diagnosed"].max_value = timezone.localdate().year
-        self.fields["year_diagnosed"].widget.attrs["max"] = str(timezone.localdate().year)
+        current_year = manila_local_date().year
+        self.fields["year_diagnosed"].max_value = current_year
+        self.fields["year_diagnosed"].widget.attrs["max"] = str(current_year)
         if self.instance.pk:
             for name in ("uses_insulin_or_medication", "tracks_blood_glucose"):
                 value = getattr(self.instance, name)
@@ -125,7 +126,7 @@ class HealthBackgroundForm(StyledProfileModelForm):
         if health_status not in diabetes_statuses:
             cleaned_data["year_diagnosed"] = None
         elif year:
-            if year > timezone.localdate().year:
+            if year > manila_local_date().year:
                 self.add_error("year_diagnosed", "The diagnosis year cannot be in the future.")
             elif self.instance.date_of_birth and year < self.instance.date_of_birth.year:
                 self.add_error(
@@ -147,6 +148,21 @@ class GoalsForm(StyledProfileModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["primary_goal"].required = True
+        self.fields["daily_sugar_limit_g"].required = True
+
+
+class DailySugarLimitForm(StyledProfileModelForm):
+    class Meta:
+        model = UserProfile
+        fields = ("daily_sugar_limit_g",)
+        widgets = {
+            "daily_sugar_limit_g": forms.NumberInput(
+                attrs={"min": "1", "max": "500", "step": "1"}
+            ),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
         self.fields["daily_sugar_limit_g"].required = True
 
 

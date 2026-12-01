@@ -4,8 +4,12 @@ from decimal import Decimal
 
 from django.db.models import Count, Sum
 from django.db.models.functions import TruncDate
-from django.utils import timezone
 
+from .local_dates import (
+    MANILA_TIMEZONE,
+    filter_manila_date_range,
+    manila_local_date,
+)
 from .models import FoodEntry, UserProfile
 
 
@@ -23,11 +27,12 @@ def get_daily_sugar_limit(user):
 
 def get_daily_aggregates(user, start_date, end_date):
     return list(
-        FoodEntry.objects.filter(
-            user=user,
-            eaten_at__date__range=(start_date, end_date),
+        filter_manila_date_range(
+            FoodEntry.objects.filter(user=user),
+            start_date,
+            end_date,
         )
-        .annotate(day=TruncDate("eaten_at", tzinfo=timezone.get_current_timezone()))
+        .annotate(day=TruncDate("eaten_at", tzinfo=MANILA_TIMEZONE))
         .values("day")
         .annotate(
             sugar=Sum("sugar_g"),
@@ -42,7 +47,7 @@ def get_chart_statistics(user, days, today=None):
     if days not in (7, 30):
         raise ValueError("The statistics range must be 7 or 30 days.")
 
-    today = today or timezone.localdate()
+    today = today or manila_local_date()
     start_date = today - timedelta(days=days - 1)
     limit = get_daily_sugar_limit(user)
     aggregated = get_daily_aggregates(user, start_date, today)

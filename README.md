@@ -12,27 +12,24 @@ pip install -r requirements.txt
 
 $env:USE_SQLITE = "1"
 python manage.py migrate
-python manage.py seed_demo
+python manage.py seed_demo_user --confirm
 python manage.py runserver
 ```
 
 Then open http://127.0.0.1:8000/ — it redirects to the Login screen.
 
-### Local SQLite demo
+### Demo account
 
-Set `USE_SQLITE=1` explicitly to use the ignored local `db.sqlite3` instead of
-Supabase. Django prints a warning while this mode is active. The demo seeder
-refuses to run unless `DEBUG=True` and the selected database is SQLite.
+`seed_demo_user` creates or updates the `userdummy1` account and five months of
+deterministic illustrative food history. It asks for a password with hidden
+input unless `DEMO_USER_PASSWORD` is set in the environment. The command prints
+the database engine and a masked host before requiring `--confirm`; use only a
+database you are authorized to modify, and never seed a public/production
+database with a weak password. See [docs/DEMO_ACCOUNT.md](docs/DEMO_ACCOUNT.md).
 
-Demo-only login:
-
-- Email/username: `demo@sugarlert.local`
-- Password: `SugarLert-Demo-Only-2026!`
-
-These credentials are only for the local demo account; do not reuse them for
-real accounts or deployments. To switch back to Supabase in PowerShell, remove
-the variable with `Remove-Item Env:USE_SQLITE`; confirm connectivity before
-running database commands.
+Sign in with username `userdummy1`; its email is `userdummy1@example.com`.
+To switch back to Supabase in PowerShell, remove `USE_SQLITE`; verify the
+displayed masked database host before confirming any database-changing command.
 
 ## Flow
 
@@ -45,7 +42,8 @@ running database commands.
    are optional.
 4. `/home/` — log food and review today's totals. Users complete onboarding
    before reaching the dashboard.
-5. `/chat/ailert/` — browse saved AI Assistant messages in the AILert archive.
+5. `/chat/ailert/` — chat with AI Assistant or use the doctor-message preview;
+   the paginated saved AI conversation history remains below the chat.
 6. `/profile/` — review or edit your health profile and optional doctor details.
 7. `/stats/` — review 7- or 30-day sugar and calorie trends and browse the
    monthly food-log calendar. Select a date to view its entries and daily
@@ -55,16 +53,36 @@ running database commands.
 The Statistics screen loads chart data from `/stats/data/` and uses Chart.js
 from a CDN. The calendar and day details use the existing `FoodEntry` records.
 
+Daily totals, charts, calendar dates, and food-entry timestamps use
+Asia/Manila local time.
+
+## Cache and test configuration
+
+The local-memory cache is the development default. For multi-worker deployments,
+set `CACHE_BACKEND=database` and run `python manage.py createcachetable` once on
+the intended database. This shared cache backs chat and login rate limits.
+The `python manage.py test` command selects isolated in-memory SQLite settings
+unless `DJANGO_SETTINGS_MODULE` is explicitly set.
+
+Production must set a strong `SECRET_KEY`, `DEBUG=False`, exact
+`ALLOWED_HOSTS`, and HTTPS `CSRF_TRUSTED_ORIGINS`. Secure cookies, HTTPS
+redirect, and a short configurable HSTS duration are enabled when debug is off.
+The all-public-schema RLS and grant-revocation script is
+[docs/supabase_rls_all.sql](docs/supabase_rls_all.sql). Review it before running
+it manually in the Supabase SQL Editor; it is not run by Django or these tests.
+
 ## Chat preview and AI Assistant
 
-The floating chat widget is shown after sign-in and completed onboarding. My
-Doctor is only a local message preview; no doctor is connected and no reply is
-sent. AI Assistant requires `GEMINI_API_KEY` in the ignored `.env` file and
-sends conversation text to Google Gemini only after the user accepts the
-first-use notice. Review [the chat security and setup guide](docs/CHAT_SECURITY.md)
-before enabling it with real health data. The chat migration is generated but
-must be reviewed and applied manually; see the guide for the Supabase RLS SQL.
-Messages sent to AI Assistant are also available in the account's AILert archive.
+The floating chat widget is shown after sign-in and completed onboarding.
+AILert provides the same chat as a full-page interface and retains the
+paginated AI history beneath it. Both interfaces share conversations,
+preferences, consent, and endpoints. My Doctor is only a local message
+preview; no doctor is connected and no reply is sent. AI Assistant requires
+`GEMINI_API_KEY` in the ignored `.env` file and sends conversation text to
+Google Gemini only after the user accepts the first-use notice. Review
+[the chat security and setup guide](docs/CHAT_SECURITY.md) before enabling it
+with real health data. The chat migration is generated but must be reviewed
+and applied manually; see the guide for the Supabase RLS SQL.
 
 ## Notes
 
@@ -76,9 +94,5 @@ Messages sent to AI Assistant are also available in the account's AILert archive
   logic — password match check, duplicate-email check — out of `views.py`.
   `base.html` was also added so the three screens share one stylesheet
   instead of repeating `<head>`/CSS in each template.
-- Password strength rules (`AUTH_PASSWORD_VALIDATORS` in `settings.py`) are
-  configured but not yet wired into the registration form — add a call to
-  `django.contrib.auth.password_validation.validate_password` in
-  `RegisterForm.clean_password` if you want them enforced.
-- `SECRET_KEY` is a placeholder. Replace it with an environment variable
-  before deploying anywhere public.
+- A development-only placeholder `SECRET_KEY` is allowed with `DEBUG=True`;
+  production refuses to start without a non-placeholder environment value.

@@ -497,3 +497,33 @@
     scroll-behavior: auto !important;
   }
 }
+
+.sugar-chat--page {
+  position: relative;
+  right: auto;
+  bottom: auto;
+  z-index: auto;
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto 34px;
+}
+
+.sugar-chat--page .sugar-chat__panel {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  height: min(760px, 72vh);
+  min-height: 520px;
+  max-height: 850px;
+  animation: none;
+}
+
+@media (max-width: 520px) {
+  .sugar-chat--page .sugar-chat__panel {
+    height: min(760px, 76vh);
+    min-height: 520px;
+    border: 1px solid var(--chat-border);
+    border-radius: 20px;
+    padding-bottom: 0;
+  }
+}

@@ -263,19 +263,6 @@ class OnboardingEndToEndTests(TestCase):
         )
         self.assertRedirects(
             register_response,
-            reverse("login:login"),
-            fetch_redirect_response=False,
-        )
-        login_response = client.post(
-            login_url,
-            {
-                "identifier": "e2e-member@example.test",
-                "password": "TestPassword123",
-            },
-            HTTP_X_CSRFTOKEN=client.cookies["csrftoken"].value,
-        )
-        self.assertRedirects(
-            login_response,
             onboarding_url,
             fetch_redirect_response=False,
         )

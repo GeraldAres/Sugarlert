@@ -33,6 +33,11 @@
             </li>
           {% endfor %}
         </ul>
+      {% elif has_entries and page_number > 1 %}
+        <div class="activity-empty">
+          <h2>No entries on this page</h2>
+          <p>There are no more above-average entries to show here.</p>
+        </div>
       {% elif has_entries %}
         <div class="activity-empty">
           <h2>No entries above average</h2>
@@ -46,6 +51,16 @@
         </div>
       {% endif %}
     </section>
+
+    <nav class="activity-pagination" aria-label="Above-average entry pages">
+      {% if previous_page %}
+        <a class="btn btn-ghost" href="?page={{ previous_page }}">Previous page</a>
+      {% endif %}
+      <span>Page {{ page_number }}</span>
+      {% if next_page %}
+        <a class="btn btn-ghost" href="?page={{ next_page }}">Next page</a>
+      {% endif %}
+    </nav>
 
     {% if generated_sql %}
       <details class="activity-sql-panel">

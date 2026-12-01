@@ -3,6 +3,7 @@ from django.db.models import Avg, OuterRef, Subquery
 from .models import FoodEntry
 
 FOOD_LOG_PAGE_SIZE = 25
+FOOD_HIGHLIGHTS_PAGE_SIZE = FOOD_LOG_PAGE_SIZE
 
 
 def food_log_queryset(user):
@@ -50,3 +51,10 @@ def above_average_queryset(user):
         .only("pk", "user_id", "food_name", "sugar_g", "eaten_at")
         .order_by("-sugar_g", "-eaten_at", "-pk")
     )
+
+
+def above_average_page_queryset(user, page_number):
+    start = (page_number - 1) * FOOD_HIGHLIGHTS_PAGE_SIZE
+    return above_average_queryset(user)[
+        start : start + FOOD_HIGHLIGHTS_PAGE_SIZE + 1
+    ]

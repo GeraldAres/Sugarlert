@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone as datetime_timezone
 from decimal import Decimal
 from io import StringIO
 
@@ -127,10 +127,7 @@ class ActivityQueryTests(TestCase):
         self.assertContains(response, "—")
 
     def test_food_log_displays_manila_local_time(self):
-        eaten_at = timezone.make_aware(
-            datetime(2026, 1, 1, 16, 30),
-            timezone.get_default_timezone(),
-        )
+        eaten_at = datetime(2026, 1, 1, 16, 30, tzinfo=datetime_timezone.utc)
         self.create_entry(self.user, "Evening meal", "4", eaten_at=eaten_at)
         self.client.force_login(self.user)
 
@@ -162,6 +159,36 @@ class ActivityQueryTests(TestCase):
             [Decimal("3"), Decimal("1")],
         )
         self.assertNotContains(response, "Other user")
+
+    def test_above_average_entries_are_paginated_25_per_page(self):
+        base_time = timezone.now()
+        self.create_entry(self.user, "Below average", "1", eaten_at=base_time)
+        for index in range(27):
+            self.create_entry(
+                self.user,
+                f"Above {index}",
+                "10",
+                eaten_at=base_time + timedelta(minutes=index + 1),
+            )
+        self.client.force_login(self.user)
+
+        first_page = self.client.get(reverse("food_highlights"))
+        second_page = self.client.get(reverse("food_highlights"), {"page": 2})
+
+        self.assertEqual(len(first_page.context["entries"]), 25)
+        self.assertEqual(first_page.context["page_number"], 1)
+        self.assertIsNone(first_page.context["previous_page"])
+        self.assertEqual(first_page.context["next_page"], 2)
+        self.assertContains(first_page, "Next page")
+        self.assertEqual(len(second_page.context["entries"]), 2)
+        self.assertEqual(second_page.context["page_number"], 2)
+        self.assertEqual(second_page.context["previous_page"], 1)
+        self.assertIsNone(second_page.context["next_page"])
+        self.assertContains(second_page, "Previous page")
+        self.assertEqual(
+            [entry.food_name for entry in second_page.context["entries"]],
+            ["Above 1", "Above 0"],
+        )
 
     def test_above_average_sql_has_nested_average_select_in_where(self):
         sql = str(above_average_queryset(self.user).query)

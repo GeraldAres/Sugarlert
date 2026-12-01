@@ -1,4 +1,5 @@
 from django.contrib import messages
+from django.contrib.auth import login as auth_login
 from django.contrib.auth.models import User
 from django.shortcuts import redirect, render
 
@@ -27,8 +28,9 @@ def register_view(request):
                 user=user,
                 defaults={"display_name": full_name},
             )
-            messages.success(request, "Account created. Please log in.")
-            return redirect("login:login")
+            auth_login(request, user)
+            messages.success(request, "Account created. Let's finish setting up your profile.")
+            return redirect("onboarding:start")
     else:
         form = RegisterForm()
 

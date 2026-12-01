@@ -1,11 +1,13 @@
 (() => {
   "use strict";
 
-  const root = document.getElementById("sugarlert-chat-widget");
+  const root = document.querySelector("[data-chat-root]");
   if (!root) return;
 
+  const mode = root.dataset.chatMode;
+  const isWidget = mode === "widget";
   const panel = document.getElementById("sugar-chat-panel");
-  const launcher = document.getElementById("sugar-chat-toggle");
+  const launcher = root.querySelector("[data-chat-launcher]");
   const status = root.querySelector("[data-chat-status]");
   const consent = root.querySelector("[data-chat-consent]");
   const consentAccept = root.querySelector("[data-consent-accept]");
@@ -237,12 +239,9 @@
         openConsent(text);
       } else {
         setStatus(error.message);
-        if (error.message.includes("session may have expired")) {
-          setStatus(error.message);
-        }
         if (loaded[kind]) {
           loaded[kind] = false;
-          loadHistory(kind).catch(() => {});
+          loadHistory(kind).catch((historyError) => setStatus(historyError.message));
         }
       }
     } finally {
@@ -295,11 +294,16 @@
     }
   }
 
-  launcher.addEventListener("click", () => {
-    if (panel.hidden) showPanel();
-    else hidePanel();
-  });
-  root.querySelector("[data-chat-close]").addEventListener("click", hidePanel);
+  if (isWidget) {
+    launcher.addEventListener("click", () => {
+      if (panel.hidden) showPanel();
+      else hidePanel();
+    });
+    root.querySelector("[data-chat-close]").addEventListener("click", hidePanel);
+  } else {
+    Promise.all([loadHistory("ai"), loadPreferences()])
+      .catch((error) => setStatus(error.message));
+  }
   root.querySelectorAll("[data-chat-tab]").forEach((tab) => {
     tab.addEventListener("click", () => switchTab(tab.dataset.chatTab));
     tab.addEventListener("keydown", (event) => {
@@ -367,16 +371,18 @@
   document.addEventListener("keydown", (event) => {
     if (panel.hidden) return;
     if (event.key === "Escape") {
-      event.preventDefault();
       if (!consent.hidden) {
+        event.preventDefault();
         consent.hidden = true;
         state.pendingConsentMessage = "";
         root.querySelector('[data-chat-form="ai"] [name="message"]').focus();
-      } else {
+      } else if (isWidget) {
+        event.preventDefault();
         hidePanel();
       }
       return;
     }
+    if (!isWidget && consent.hidden) return;
     if (event.key !== "Tab") return;
     const focusScope = consent.hidden ? panel : consent.querySelector('[role="alertdialog"]');
     const focusable = [...focusScope.querySelectorAll("button:not(:disabled), textarea, input:not(:disabled)")]

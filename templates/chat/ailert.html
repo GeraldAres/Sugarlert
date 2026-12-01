@@ -5,6 +5,7 @@
 
 {% block extra_css %}
   <link rel="stylesheet" href="{% static 'css/chat/archive.css' %}">
+  <link rel="stylesheet" href="{% static 'css/chat/widget.css' %}">
 {% endblock %}
 
 {% block content %}
@@ -14,17 +15,19 @@
         <p class="eyebrow">AI Assistant</p>
         <h1>AILert</h1>
         <p class="ailert-intro">
-          Your saved AI Assistant conversation history, available whenever you need it.
-          <a href="{% url 'home:home' %}">Open the assistant on Home to continue chatting.</a>
+          Chat with AI Assistant or use the doctor-message preview. Your saved AI conversation history is below.
+          <a href="#ailert-history">View saved history</a>
         </p>
       </div>
     </header>
 
-    <section class="ailert-history" aria-labelledby="ailert-history-title">
+    {% include "chat/interface.html" with chat_mode="page" %}
+
+    <section class="ailert-history" id="ailert-history" aria-labelledby="ailert-history-title">
       <header class="ailert-history__header">
         <div>
           <p class="eyebrow">Private to your account</p>
-          <h2 id="ailert-history-title">Conversation history</h2>
+          <h2 id="ailert-history-title">Saved AI conversation history</h2>
         </div>
       </header>
 

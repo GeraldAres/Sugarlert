@@ -2,6 +2,7 @@ from django import forms
 from django.core.exceptions import ValidationError
 from django.utils import timezone
 
+from .local_dates import manila_localtime
 from .models import FoodEntry
 
 
@@ -50,7 +51,9 @@ class FoodEntryForm(forms.ModelForm):
                 field.widget.attrs.setdefault("class", "food-input")
         self.fields["allergens"].widget.attrs["class"] = "food-allergen-options"
         if not self.is_bound and not self.initial.get("eaten_at"):
-            self.initial["eaten_at"] = timezone.localtime().strftime("%Y-%m-%dT%H:%M")
+            self.initial["eaten_at"] = manila_localtime(timezone.now()).strftime(
+                "%Y-%m-%dT%H:%M"
+            )
 
     def clean_allergens(self):
         allergens = self.cleaned_data["allergens"]

@@ -1,6 +1,5 @@
 from datetime import datetime
 from decimal import Decimal
-from zoneinfo import ZoneInfo
 
 from django.conf import settings
 from django.contrib import messages
@@ -10,14 +9,19 @@ from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.dateparse import parse_date
-from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from .forms import FoodEntryForm
+from .local_dates import (
+    filter_manila_day,
+    manila_local_date,
+    manila_localtime,
+)
 from .models import FoodEntry, UserProfile
 from .queries import (
+    FOOD_HIGHLIGHTS_PAGE_SIZE,
     FOOD_LOG_PAGE_SIZE,
-    above_average_queryset,
+    above_average_page_queryset,
     food_log_page_queryset,
 )
 from .services import (
@@ -26,9 +30,6 @@ from .services import (
     get_day_totals,
     get_month_calendar,
 )
-
-MANILA_TIMEZONE = ZoneInfo("Asia/Manila")
-
 
 @login_required(login_url="login:login")
 def home_view(request):
@@ -44,9 +45,10 @@ def home_view(request):
             return redirect("home:home")
         open_food_modal = True
 
-    today_entries = FoodEntry.objects.filter(
-        user=request.user,
-        eaten_at__date=timezone.localdate(),
+    today = manila_local_date()
+    today_entries = filter_manila_day(
+        FoodEntry.objects.filter(user=request.user),
+        today,
     )
     totals = today_entries.aggregate(
         sugar=Sum("sugar_g"),
@@ -106,7 +108,7 @@ def food_log_view(request):
             if daily_limit is not None and daily_limit > 0
             else None
         )
-        entry.local_eaten_at = timezone.localtime(entry.eaten_at, MANILA_TIMEZONE)
+        entry.local_eaten_at = manila_localtime(entry.eaten_at)
 
     context = {
         "entries": entries,
@@ -123,8 +125,11 @@ def food_log_view(request):
 
 @login_required(login_url="login:login")
 def food_highlights_view(request):
-    entries_queryset = above_average_queryset(request.user)
-    entries = list(entries_queryset)
+    page_number = _validated_page_number(request.GET.get("page"))
+    entries_queryset = above_average_page_queryset(request.user, page_number)
+    fetched_entries = list(entries_queryset)
+    has_next = len(fetched_entries) > FOOD_HIGHLIGHTS_PAGE_SIZE
+    entries = fetched_entries[:FOOD_HIGHLIGHTS_PAGE_SIZE]
     average_sugar = FoodEntry.objects.filter(user=request.user).aggregate(
         average=Avg("sugar_g")
     )["average"]
@@ -132,12 +137,15 @@ def food_highlights_view(request):
     if average_sugar is not None:
         for entry in entries:
             entry.grams_over_average = entry.sugar_g - average_sugar
-            entry.local_eaten_at = timezone.localtime(entry.eaten_at, MANILA_TIMEZONE)
+            entry.local_eaten_at = manila_localtime(entry.eaten_at)
 
     context = {
         "entries": entries,
         "average_sugar": average_sugar,
         "has_entries": average_sugar is not None,
+        "page_number": page_number,
+        "previous_page": page_number - 1 if page_number > 1 else None,
+        "next_page": page_number + 1 if has_next else None,
     }
     if settings.DEBUG:
         context["generated_sql"] = str(entries_queryset.query)
@@ -149,7 +157,7 @@ def food_highlights_view(request):
 def stats_view(request):
     month_value = request.GET.get("month")
     if month_value is None:
-        selected_month = timezone.localdate().replace(day=1)
+        selected_month = manila_local_date().replace(day=1)
     else:
         try:
             if len(month_value) != 7 or month_value[4] != "-":
@@ -170,7 +178,7 @@ def stats_view(request):
             "calendar": calendar_data,
             "calendar_days": calendar_data["weeks"],
             "has_sugar_limit": calendar_data["sugar_limit"] is not None,
-            "today": timezone.localdate(),
+            "today": manila_local_date(),
             "has_entries": FoodEntry.objects.filter(user=request.user).exists(),
             "chart_data_url": reverse("stats:data"),
         },
@@ -222,9 +230,9 @@ def stats_data(request):
 def stats_day(request, day):
     selected_day = _validated_day(day)
 
-    entries = FoodEntry.objects.filter(
-        user=request.user,
-        eaten_at__date=selected_day,
+    entries = filter_manila_day(
+        FoodEntry.objects.filter(user=request.user),
+        selected_day,
     )
     return render(
         request,
@@ -243,10 +251,11 @@ def delete_food_entry(request, day, entry_id):
     selected_day = _validated_day(day)
 
     entry = get_object_or_404(
-        FoodEntry,
+        filter_manila_day(
+            FoodEntry.objects.filter(user=request.user),
+            selected_day,
+        ),
         pk=entry_id,
-        user=request.user,
-        eaten_at__date=selected_day,
     )
     entry.delete()
     messages.success(request, "Food entry deleted.")

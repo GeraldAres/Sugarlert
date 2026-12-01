@@ -1,5 +1,7 @@
 from django import forms
+from django.contrib.auth.password_validation import validate_password
 from django.contrib.auth.models import User
+from django.core.exceptions import ValidationError
 
 
 class RegisterForm(forms.Form):
@@ -40,6 +42,19 @@ class RegisterForm(forms.Form):
         if User.objects.filter(email__iexact=email).exists():
             raise forms.ValidationError("An account with this email already exists.")
         return email
+
+    def clean_password(self):
+        password = self.cleaned_data["password"]
+        user = User(
+            username=self.cleaned_data.get("email", ""),
+            email=self.cleaned_data.get("email", ""),
+            first_name=self.cleaned_data.get("full_name", ""),
+        )
+        try:
+            validate_password(password, user=user)
+        except ValidationError as error:
+            raise forms.ValidationError(error.messages) from error
+        return password
 
     def clean(self):
         cleaned_data = super().clean()

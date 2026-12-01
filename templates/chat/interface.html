@@ -1,0 +1,165 @@
+{% load static %}
+<div
+  id="{% if chat_mode == 'widget' %}sugarlert-chat-widget{% else %}sugarlert-chat-page{% endif %}"
+  class="sugar-chat sugar-chat--{{ chat_mode }}"
+  data-chat-root
+  data-chat-mode="{{ chat_mode }}"
+  data-ai-history="{% url 'chat:history' 'ai' %}"
+  data-doctor-history="{% url 'chat:history' 'doctor' %}"
+  data-ai-send="{% url 'chat:ai_send' %}"
+  data-doctor-send="{% url 'chat:doctor_send' %}"
+  data-ai-clear="{% url 'chat:clear_history' 'ai' %}"
+  data-doctor-clear="{% url 'chat:clear_history' 'doctor' %}"
+  data-settings="{% url 'chat:settings' %}"
+  data-settings-update="{% url 'chat:update_settings' %}"
+>
+  {% if chat_mode == "widget" %}
+    <button
+      type="button"
+      id="sugar-chat-toggle"
+      class="sugar-chat__launcher"
+      data-chat-launcher
+      aria-label="Open SugarLert chat"
+      aria-expanded="false"
+      aria-controls="sugar-chat-panel"
+    >
+      <svg aria-hidden="true" viewBox="0 0 24 24" width="25" height="25" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M4 5.75A2.75 2.75 0 0 1 6.75 3h10.5A2.75 2.75 0 0 1 20 5.75v7.5A2.75 2.75 0 0 1 17.25 16H11l-5.5 4v-4.1A2.75 2.75 0 0 1 4 13.25v-7.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+        <path d="M8 8h8M8 11.5h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+      </svg>
+    </button>
+  {% endif %}
+
+  <section
+    id="sugar-chat-panel"
+    class="sugar-chat__panel"
+    role="{% if chat_mode == 'widget' %}dialog{% else %}region{% endif %}"
+    {% if chat_mode == "widget" %}aria-modal="true"{% endif %}
+    aria-labelledby="sugar-chat-title"
+    {% if chat_mode == "widget" %}hidden{% endif %}
+  >
+    <header class="sugar-chat__header">
+      <div>
+        <p class="sugar-chat__eyebrow">SugarLert support</p>
+        <h2 id="sugar-chat-title">Chat</h2>
+      </div>
+      {% if chat_mode == "widget" %}
+        <button type="button" class="sugar-chat__icon-button" data-chat-close aria-label="Close chat">×</button>
+      {% endif %}
+    </header>
+
+    <div class="sugar-chat__tabs" role="tablist" aria-label="Chat type">
+      <button
+        type="button"
+        id="sugar-chat-tab-ai"
+        class="sugar-chat__tab is-active"
+        role="tab"
+        aria-selected="true"
+        aria-controls="sugar-chat-ai"
+        data-chat-tab="ai"
+      >AI Assistant</button>
+      <button
+        type="button"
+        id="sugar-chat-tab-doctor"
+        class="sugar-chat__tab"
+        role="tab"
+        aria-selected="false"
+        aria-controls="sugar-chat-doctor"
+        data-chat-tab="doctor"
+        tabindex="-1"
+      >My Doctor</button>
+    </div>
+
+    <section
+      id="sugar-chat-ai"
+      class="sugar-chat__content"
+      role="tabpanel"
+      aria-labelledby="sugar-chat-tab-ai"
+      data-chat-panel="ai"
+    >
+      <button
+        type="button"
+        class="sugar-chat__text-button sugar-chat__intro-toggle"
+        data-chat-intro-toggle
+        aria-expanded="false"
+        aria-controls="sugar-chat-intro"
+        hidden
+      >Show safety &amp; privacy info</button>
+      <div class="sugar-chat__intro" id="sugar-chat-intro" data-chat-intro>
+        <p class="sugar-chat__notice">
+          General information only, not medical advice. For emergencies, call 911.
+        </p>
+        <label class="sugar-chat__context">
+          <input type="checkbox" data-profile-context>
+          <span>
+            <strong>Use my profile in answers</strong>
+            <small>If enabled, Google Gemini receives only your health category, daily sugar limit, and today's total sugar and calories. No name, birth date, doctor details, email, height, or weight.</small>
+          </span>
+        </label>
+      </div>
+      <div class="sugar-chat__toolbar">
+        <span>AI conversation</span>
+        <button type="button" class="sugar-chat__text-button" data-chat-clear="ai">Clear chat history</button>
+      </div>
+      <div class="sugar-chat__messages" data-chat-messages="ai" aria-live="polite" aria-relevant="additions text" aria-label="AI Assistant messages"></div>
+      <p class="sugar-chat__typing" data-chat-typing="ai" role="status" hidden>Assistant is thinking…</p>
+      <div class="sugar-chat__suggestions" data-chat-suggestions>
+        <button type="button">How much sugar is too much today?</button>
+        <button type="button">What are signs of low blood sugar?</button>
+        <button type="button">Healthy swaps for sweet snacks</button>
+      </div>
+      <form class="sugar-chat__form" data-chat-form="ai">
+        {% csrf_token %}
+        <label class="sugar-chat__sr-only" for="sugar-chat-input-ai">Message the AI Assistant</label>
+        <textarea id="sugar-chat-input-ai" name="message" rows="2" maxlength="1000" placeholder="Ask about sugar, nutrition, or SugarLert…" required></textarea>
+        <div class="sugar-chat__form-footer">
+          <span data-chat-count="ai">0 / 1000</span>
+          <button type="submit" class="sugar-chat__send">Send</button>
+        </div>
+      </form>
+    </section>
+
+    <section
+      id="sugar-chat-doctor"
+      class="sugar-chat__content"
+      role="tabpanel"
+      aria-labelledby="sugar-chat-tab-doctor"
+      data-chat-panel="doctor"
+      hidden
+    >
+      <p class="sugar-chat__doctor-banner">
+        Doctor chat is a preview. A real doctor is not connected yet, so your messages are not being read and you will not get a reply. For emergencies call 911.
+      </p>
+      <div class="sugar-chat__toolbar">
+        <span>Doctor conversation</span>
+        <button type="button" class="sugar-chat__text-button" data-chat-clear="doctor">Clear chat history</button>
+      </div>
+      <div class="sugar-chat__messages" data-chat-messages="doctor" aria-live="polite" aria-relevant="additions text" aria-label="My Doctor messages"></div>
+      <form class="sugar-chat__form" data-chat-form="doctor">
+        {% csrf_token %}
+        <label class="sugar-chat__sr-only" for="sugar-chat-input-doctor">Message My Doctor preview</label>
+        <textarea id="sugar-chat-input-doctor" name="message" rows="2" maxlength="1000" placeholder="Write a message to save in this preview…" required></textarea>
+        <div class="sugar-chat__form-footer">
+          <span data-chat-count="doctor">0 / 1000</span>
+          <button type="submit" class="sugar-chat__send">Send</button>
+        </div>
+      </form>
+    </section>
+
+    <p class="sugar-chat__status" data-chat-status role="status" aria-live="polite"></p>
+
+    <div class="sugar-chat__consent" data-chat-consent hidden>
+      <div class="sugar-chat__consent-card" role="alertdialog" aria-modal="true" aria-labelledby="sugar-chat-consent-title" aria-describedby="sugar-chat-consent-copy">
+        <h3 id="sugar-chat-consent-title">Before using AI Assistant</h3>
+        <p id="sugar-chat-consent-copy">
+          AI answers come from Google Gemini. If you continue, the text of this conversation will be sent to Google to generate replies. Answers are general information, not medical advice, and this chat is not for emergencies. Call 911 in the Philippines or go to the nearest emergency room for emergencies.
+        </p>
+        <div class="sugar-chat__consent-actions">
+          <button type="button" class="sugar-chat__text-button" data-consent-cancel>Not now</button>
+          <button type="button" class="sugar-chat__send" data-consent-accept>Accept and continue</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+<script src="{% static 'js/chat/widget.js' %}" defer></script>

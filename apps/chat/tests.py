@@ -460,6 +460,8 @@ class ChatClientSafetyTests(TestCase):
 
         app_page = client.get(reverse("home:home"))
         self.assertContains(app_page, 'id="sugarlert-chat-widget"')
+        self.assertContains(app_page, 'data-chat-mode="widget"')
+        self.assertContains(app_page, 'data-chat-launcher')
 
         client.logout()
         login_page = client.get(reverse("login:login"))
@@ -535,6 +537,12 @@ class AILertArchiveTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, f'href="{self.url}"')
+        self.assertContains(response, 'id="sugarlert-chat-page"')
+        self.assertContains(response, 'data-chat-mode="page"')
+        self.assertContains(response, 'data-chat-form="ai"')
+        self.assertContains(response, 'data-chat-form="doctor"')
+        self.assertContains(response, "Doctor chat is a preview")
+        self.assertNotContains(response, 'data-chat-launcher')
         self.assertNotContains(response, 'id="sugarlert-chat-widget"')
         self.assertContains(response, "My sugar question")
         self.assertContains(response, "My assistant reply")
@@ -542,6 +550,15 @@ class AILertArchiveTests(TestCase):
         self.assertNotContains(response, "Another user's private question")
         self.assertEqual(
             [message.content for message in response.context["chat_messages"]],
+            ["My sugar question", "My assistant reply"],
+        )
+
+        history = self.client.get(
+            reverse("chat:history", kwargs={"kind": Conversation.Kind.AI})
+        )
+        self.assertEqual(history.status_code, 200)
+        self.assertEqual(
+            [message["content"] for message in history.json()["messages"]],
             ["My sugar question", "My assistant reply"],
         )
 

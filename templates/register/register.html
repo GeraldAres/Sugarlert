@@ -27,7 +27,7 @@
     <div class="field">
       <label for="{{ form.password.id_for_label }}">{{ form.password.label }}</label>
       {{ form.password }}
-      {% if form.password.errors %}<p class="field-error">{{ form.password.errors.0 }}</p>{% endif %}
+      {% for error in form.password.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
     </div>
 
     <div class="field">
