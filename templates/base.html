@@ -9,6 +9,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Sora:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{% static 'css/login/login.css' %}">
+  {% if request.user.is_authenticated and request.user_profile and request.user_profile.onboarding_completed and request.resolver_match.url_name != "ailert" %}
+    <link rel="stylesheet" href="{% static 'css/chat/widget.css' %}">
+  {% endif %}
   {% block extra_css %}{% endblock %}
 </head>
 <body class="{% if request.user.is_authenticated %}app-body{% else %}auth-body{% endif %}">
@@ -31,6 +34,7 @@
         <nav class="main-nav" aria-label="Primary navigation">
           <a href="{% url 'home:home' %}" class="nav-link {% if request.resolver_match.namespace == 'home' %}active{% endif %}">Home</a>
           <a href="{% url 'stats:stats' %}" class="nav-link {% if request.resolver_match.namespace == 'stats' %}active{% endif %}">Stats</a>
+          <a href="{% url 'chat:ailert' %}" class="nav-link {% if request.resolver_match.namespace == 'chat' and request.resolver_match.url_name == 'ailert' %}active{% endif %}">AILert</a>
           <a href="{% url 'food_log' %}" class="nav-link {% if request.resolver_match.url_name == 'food_log' %}active{% endif %}">Food Log</a>
           <a href="{% url 'food_highlights' %}" class="nav-link {% if request.resolver_match.url_name == 'food_highlights' %}active{% endif %}">Above Average</a>
           <a href="{% url 'profile:profile' %}" class="nav-link {% if request.resolver_match.namespace == 'profile' %}active{% endif %}">Profile</a>
@@ -100,6 +104,9 @@
   {% else %}
       </section>
     </main>
+  {% endif %}
+  {% if request.user.is_authenticated and request.user_profile and request.user_profile.onboarding_completed and request.resolver_match.url_name != "ailert" %}
+    {% include "chat/widget.html" %}
   {% endif %}
 </body>
 </html>

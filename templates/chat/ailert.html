@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}AILert · SugarLert{% endblock %}
+
+{% block extra_css %}
+  <link rel="stylesheet" href="{% static 'css/chat/archive.css' %}">
+{% endblock %}
+
+{% block content %}
+  <section class="ailert-page">
+    <header class="page-header">
+      <div>
+        <p class="eyebrow">AI Assistant</p>
+        <h1>AILert</h1>
+        <p class="ailert-intro">
+          Your saved AI Assistant conversation history, available whenever you need it.
+          <a href="{% url 'home:home' %}">Open the assistant on Home to continue chatting.</a>
+        </p>
+      </div>
+    </header>
+
+    <section class="ailert-history" aria-labelledby="ailert-history-title">
+      <header class="ailert-history__header">
+        <div>
+          <p class="eyebrow">Private to your account</p>
+          <h2 id="ailert-history-title">Conversation history</h2>
+        </div>
+      </header>
+
+      {% if chat_messages %}
+        <ol class="ailert-transcript" aria-label="AI Assistant conversation">
+          {% for message in chat_messages %}
+            <li class="ailert-message {% if message.role == 'user' %}ailert-message--user{% else %}ailert-message--assistant{% endif %}">
+              <div class="ailert-message__meta">
+                <strong>{{ message.get_role_display }}</strong>
+                <time datetime="{{ message.created_at|date:'c' }}">{{ message.created_at|date:"M j, Y · g:i A" }}</time>
+              </div>
+              <p>{{ message.content|linebreaksbr }}</p>
+            </li>
+          {% endfor %}
+        </ol>
+      {% else %}
+        <div class="ailert-empty">
+          <h3>No AI conversations yet</h3>
+          <p>Messages you send to AI Assistant will be saved here automatically.</p>
+        </div>
+      {% endif %}
+
+      {% if page_obj.has_other_pages %}
+        <nav class="ailert-pagination" aria-label="Conversation history pages">
+          {% if page_obj.has_previous %}
+            <a href="?page={{ page_obj.previous_page_number }}">Newer messages</a>
+          {% else %}
+            <span aria-disabled="true">Newer messages</span>
+          {% endif %}
+          <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+          {% if page_obj.has_next %}
+            <a href="?page={{ page_obj.next_page_number }}">Older messages</a>
+          {% else %}
+            <span aria-disabled="true">Older messages</span>
+          {% endif %}
+        </nav>
+      {% endif %}
+    </section>
+  </section>
+{% endblock %}

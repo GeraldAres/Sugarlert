@@ -1,0 +1,499 @@
+.sugar-chat {
+  --chat-ink: #16211d;
+  --chat-muted: #5b6b65;
+  --chat-border: #d9e7e2;
+  --chat-primary: #145c54;
+  --chat-primary-dark: #0d3f3a;
+  --chat-surface: #fff;
+  --chat-soft: #f3f8f6;
+  --chat-warn: #fff2db;
+  --chat-danger: #833a2a;
+  position: fixed;
+  z-index: 1000;
+  right: max(20px, env(safe-area-inset-right));
+  bottom: max(20px, env(safe-area-inset-bottom));
+  color: var(--chat-ink);
+  font-family: var(--font-body, Arial, sans-serif);
+}
+
+.sugar-chat button,
+.sugar-chat textarea,
+.sugar-chat input {
+  font: inherit;
+}
+
+.sugar-chat button {
+  cursor: pointer;
+}
+
+.sugar-chat__launcher {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--chat-primary);
+  color: #fff;
+  box-shadow: 0 8px 26px rgba(13, 63, 58, 0.26);
+  font-size: 1.45rem;
+  transition: transform 220ms ease, background-color 220ms ease;
+}
+
+.sugar-chat__launcher:hover {
+  transform: translateY(-2px);
+  background: var(--chat-primary-dark);
+}
+
+.sugar-chat__launcher:focus-visible,
+.sugar-chat button:focus-visible,
+.sugar-chat textarea:focus-visible,
+.sugar-chat input:focus-visible {
+  outline: 3px solid #e2a63b;
+  outline-offset: 3px;
+}
+
+.sugar-chat__panel {
+  position: absolute;
+  right: 0;
+  bottom: 72px;
+  display: flex;
+  flex-direction: column;
+  width: min(390px, calc(100vw - 32px));
+  height: min(650px, calc(100dvh - 112px));
+  min-height: 430px;
+  overflow: hidden;
+  border: 1px solid var(--chat-border);
+  border-radius: 20px;
+  background: var(--chat-surface);
+  box-shadow: 0 18px 56px rgba(12, 36, 33, 0.2);
+  animation: sugar-chat-appear 220ms ease-out;
+}
+
+.sugar-chat__panel[hidden],
+.sugar-chat__content[hidden],
+.sugar-chat__consent[hidden],
+.sugar-chat__typing[hidden],
+.sugar-chat__intro[hidden],
+.sugar-chat__intro-toggle[hidden],
+.sugar-chat__suggestions[hidden] {
+  display: none;
+}
+
+.sugar-chat__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 18px 12px;
+  border-bottom: 1px solid var(--chat-border);
+}
+
+.sugar-chat__header h2,
+.sugar-chat__header p {
+  margin: 0;
+}
+
+.sugar-chat__header h2 {
+  font-family: var(--font-heading, Arial, sans-serif);
+  font-size: 1.15rem;
+}
+
+.sugar-chat__eyebrow {
+  margin-bottom: 4px !important;
+  color: var(--chat-muted);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.sugar-chat__icon-button {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--chat-ink);
+  font-size: 1.8rem !important;
+  line-height: 1;
+}
+
+.sugar-chat__tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 8px 12px 0;
+  border-bottom: 1px solid var(--chat-border);
+}
+
+.sugar-chat__tab {
+  min-height: 44px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  color: var(--chat-muted);
+  font-size: 0.88rem !important;
+  font-weight: 700 !important;
+}
+
+.sugar-chat__tab.is-active {
+  border-bottom-color: var(--chat-primary);
+  color: var(--chat-primary-dark);
+}
+
+.sugar-chat__content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  padding: 12px;
+}
+
+.sugar-chat__notice,
+.sugar-chat__doctor-banner {
+  margin: 0 0 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--chat-soft);
+  color: #294d45;
+  font-size: 0.77rem;
+  line-height: 1.45;
+}
+
+.sugar-chat__doctor-banner {
+  background: var(--chat-warn);
+  color: #67450e;
+  font-weight: 600;
+}
+
+.sugar-chat__context {
+  display: flex;
+  gap: 9px;
+  align-items: flex-start;
+  margin-bottom: 10px;
+  padding: 8px 9px;
+  border: 1px solid var(--chat-border);
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.sugar-chat__context input {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  margin: 2px 0 0;
+  accent-color: var(--chat-primary);
+}
+
+.sugar-chat__context span {
+  display: grid;
+  gap: 3px;
+}
+
+.sugar-chat__context strong {
+  font-size: 0.78rem;
+}
+
+.sugar-chat__context small {
+  color: var(--chat-muted);
+  font-size: 0.68rem;
+  line-height: 1.4;
+}
+
+.sugar-chat__intro {
+  display: grid;
+  flex: 0 0 auto;
+}
+
+.sugar-chat__intro-toggle {
+  min-height: 36px;
+  margin-bottom: 6px;
+}
+
+.sugar-chat__toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 6px;
+  color: var(--chat-muted);
+  font-size: 0.72rem;
+}
+
+.sugar-chat__text-button {
+  min-height: 44px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--chat-primary-dark);
+  font-size: 0.74rem !important;
+  font-weight: 700 !important;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.sugar-chat__messages {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 9px;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 6px 3px 12px;
+  overscroll-behavior: contain;
+}
+
+.sugar-chat__empty {
+  margin: auto;
+  max-width: 29ch;
+  color: var(--chat-muted);
+  font-size: 0.82rem;
+  line-height: 1.55;
+  text-align: center;
+}
+
+.sugar-chat__message {
+  max-width: 88%;
+  padding: 10px 12px;
+  border-radius: 14px;
+  font-size: 0.83rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.sugar-chat__message--user {
+  align-self: flex-end;
+  border-bottom-right-radius: 5px;
+  background: var(--chat-primary);
+  color: #fff;
+}
+
+.sugar-chat__message--assistant {
+  align-self: flex-start;
+  border: 1px solid var(--chat-border);
+  border-bottom-left-radius: 5px;
+  background: var(--chat-soft);
+  color: var(--chat-ink);
+}
+
+.sugar-chat__message p {
+  margin: 0;
+}
+
+.sugar-chat__message p + p,
+.sugar-chat__message ul + p {
+  margin-top: 7px;
+}
+
+.sugar-chat__message ul {
+  margin: 6px 0 0;
+  padding-left: 20px;
+}
+
+.sugar-chat__message-status {
+  display: block;
+  margin-top: 5px;
+  color: inherit;
+  font-size: 0.67rem;
+  opacity: 0.8;
+}
+
+.sugar-chat__typing {
+  margin: 0 0 7px 4px;
+  color: var(--chat-muted);
+  font-size: 0.75rem;
+}
+
+.sugar-chat__suggestions {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 6px;
+  margin-bottom: 8px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.sugar-chat__suggestions button {
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 6px 9px;
+  border: 1px solid var(--chat-border);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--chat-primary-dark);
+  font-size: 0.7rem !important;
+}
+
+.sugar-chat__form {
+  flex: 0 0 auto;
+  padding-top: 8px;
+  border-top: 1px solid var(--chat-border);
+}
+
+.sugar-chat__form textarea {
+  display: block;
+  width: 100%;
+  min-height: 56px;
+  resize: vertical;
+  padding: 10px;
+  border: 1px solid var(--chat-border);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--chat-ink);
+  font-size: 0.83rem;
+}
+
+.sugar-chat__form-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+  color: var(--chat-muted);
+  font-size: 0.7rem;
+}
+
+.sugar-chat__send {
+  min-width: 84px;
+  min-height: 44px;
+  padding: 8px 13px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--chat-primary);
+  color: #fff;
+  font-weight: 700 !important;
+}
+
+.sugar-chat__send:hover {
+  background: var(--chat-primary-dark);
+}
+
+.sugar-chat__send:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.sugar-chat__status {
+  margin: 0;
+  padding: 0 14px 8px;
+  color: var(--chat-danger);
+  font-size: 0.75rem;
+}
+
+.sugar-chat__consent {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  background: rgba(15, 34, 30, 0.58);
+}
+
+.sugar-chat__consent-card {
+  width: min(330px, 100%);
+  padding: 20px;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.2);
+}
+
+.sugar-chat__consent-card h3 {
+  margin: 0 0 10px;
+  font-family: var(--font-heading, Arial, sans-serif);
+  font-size: 1.05rem;
+}
+
+.sugar-chat__consent-card p {
+  margin: 0;
+  color: var(--chat-muted);
+  font-size: 0.82rem;
+  line-height: 1.55;
+}
+
+.sugar-chat__consent-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 14px;
+}
+
+.sugar-chat__sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
+@keyframes sugar-chat-appear {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (max-width: 520px) {
+  .sugar-chat {
+    right: 0;
+    bottom: 0;
+  }
+
+  .sugar-chat__launcher {
+    position: fixed;
+    right: max(16px, env(safe-area-inset-right));
+    bottom: max(16px, env(safe-area-inset-bottom));
+  }
+
+  .sugar-chat__panel {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100dvh;
+    min-height: 0;
+    border: 0;
+    border-radius: 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
+
+@media (max-height: 700px) and (min-width: 521px) {
+  .sugar-chat__panel {
+    bottom: 16px;
+    height: min(650px, calc(100dvh - 32px));
+    min-height: 0;
+  }
+}
+
+@media (max-height: 500px) {
+  .sugar-chat__suggestions,
+  .sugar-chat__context small {
+    display: none;
+  }
+
+  .sugar-chat__content {
+    padding: 8px;
+  }
+
+  .sugar-chat__notice {
+    margin-bottom: 6px;
+    padding: 6px 9px;
+  }
+
+  .sugar-chat__context {
+    margin-bottom: 6px;
+    padding: 5px 7px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sugar-chat *,
+  .sugar-chat *::before,
+  .sugar-chat *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

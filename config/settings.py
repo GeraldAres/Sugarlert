@@ -26,6 +26,7 @@ INSTALLED_APPS = [
     "apps.home",
     "apps.profile",
     "apps.user_settings",
+    "apps.chat",
 ]
 
 MIDDLEWARE = [
@@ -122,3 +123,10 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 LOGIN_URL = "login:login"
 LOGIN_REDIRECT_URL = "home:home"
 LOGOUT_REDIRECT_URL = "login:login"
+
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
+CHAT_GEMINI_TIMEOUT_SECONDS = 20
+CHAT_GEMINI_MAX_OUTPUT_TOKENS = 500
+CHAT_RATE_LIMIT_PER_MINUTE = int(os.getenv("CHAT_RATE_LIMIT_PER_MINUTE", "10"))
+CHAT_RATE_LIMIT_PER_DAY = int(os.getenv("CHAT_RATE_LIMIT_PER_DAY", "50"))

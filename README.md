@@ -45,14 +45,26 @@ running database commands.
    are optional.
 4. `/home/` — log food and review today's totals. Users complete onboarding
    before reaching the dashboard.
-5. `/profile/` — review or edit your health profile and optional doctor details.
-6. `/stats/` — review 7- or 30-day sugar and calorie trends and browse the
+5. `/chat/ailert/` — browse saved AI Assistant messages in the AILert archive.
+6. `/profile/` — review or edit your health profile and optional doctor details.
+7. `/stats/` — review 7- or 30-day sugar and calorie trends and browse the
    monthly food-log calendar. Select a date to view its entries and daily
    totals; entries can be deleted from the day detail page.
-7. `/logout/` — ends the session and returns to `/login/`.
+8. `/logout/` — ends the session and returns to `/login/`.
 
 The Statistics screen loads chart data from `/stats/data/` and uses Chart.js
 from a CDN. The calendar and day details use the existing `FoodEntry` records.
+
+## Chat preview and AI Assistant
+
+The floating chat widget is shown after sign-in and completed onboarding. My
+Doctor is only a local message preview; no doctor is connected and no reply is
+sent. AI Assistant requires `GEMINI_API_KEY` in the ignored `.env` file and
+sends conversation text to Google Gemini only after the user accepts the
+first-use notice. Review [the chat security and setup guide](docs/CHAT_SECURITY.md)
+before enabling it with real health data. The chat migration is generated but
+must be reviewed and applied manually; see the guide for the Supabase RLS SQL.
+Messages sent to AI Assistant are also available in the account's AILert archive.
 
 ## Notes
 

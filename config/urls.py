@@ -18,4 +18,5 @@ urlpatterns = [
     ),
     path("profile/", include("apps.profile.urls")),
     path("settings/", include("apps.user_settings.urls")),
+    path("chat/", include("apps.chat.urls")),
 ]
